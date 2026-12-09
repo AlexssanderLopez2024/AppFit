@@ -23,7 +23,7 @@ function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('
 load();
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 
-let view='hoy',pickDay=null,gTab=null,eqF='',q='',chK=null,ejMode='prog',barF='';
+const openF=new Set();let view='hoy',pickDay=null,gTab=null,eqF='',q='',chK=null,ejMode='prog',barF='';
 
 /* ---------- historial ---------- */
 function lastFor(k){for(let i=S.sessions.length-1;i>=0;i--){const s=S.sessions[i],e=s.ex.find(x=>x.k===k&&x.sets.length);if(e)return{v:e.sets,t:s.t0}}return null}
@@ -126,7 +126,9 @@ function paintTabs(){
 function go(v){view=v;render();window.scrollTo(0,0)}
 function render(){paintTabs();const f={hoy:A()?vSession:vHoy,prog:vProg,ej:vEj,avance:vAvance,aj:vAj}[view];$('#app').innerHTML=f();if(view==='avance')drawChart()}
 
-const planList=it=>`<ul class="plan">${it.map(([k,n,lo,hi])=>`<li><span class="mini">${svg(E[k].s)}</span><span><b>${E[k].n}</b><small>${rx(n,lo,hi,k)} · ${EQ[E[k].eq]}</small></span></li>`).join('')}</ul>`;
+const HASA=new Set(Object.keys(E).filter(k=>svgA(k)!==svg(E[k].s)));
+const th=(k,cls='')=>`<span class="th ${cls}" data-a="anim" data-k="${k}" role="button" aria-label="Ver movimiento de ${esc(E[k].n)}">${svg(E[k].s)}<i class="pl ${HASA.has(k)?'':'fx'}"></i></span>`;
+const planList=it=>`<ul class="plan">${it.map(([k,n,lo,hi])=>`<li>${th(k,'mini')}<span><b>${E[k].n}</b><small>${rx(n,lo,hi,k)} · ${EQ[E[k].eq]}</small></span></li>`).join('')}</ul>`;
 const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const isAndroid=/android/i.test(navigator.userAgent);
 const standalone=navigator.standalone||matchMedia('(display-mode: standalone)').matches;
@@ -135,6 +137,19 @@ window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();BIP=e;if(vi
 window.addEventListener('appinstalled',()=>{BIP=null;toast('App instalada');if(view==='hoy'&&!A())render()});
 
 /* ---------- vista: hoy ---------- */
+let optBar=null;
+const optB=()=>optBar||(P(S.prog).bars?'si':'no');
+function estMin(p,d){return Math.max(10,Math.round(d.it.reduce((t,[k,n,lo,hi,r])=>t+n*((E[k].u==='s'?(lo+hi)/2:(lo+hi)/2*3.5)+(r||p.rest)),0)/60+8))}
+function options(){
+ const cur=P(S.prog),want=optB()==='si',out=[];
+ const ids=new Set([cur.id]);
+ if(cur.days.length>1){const nd=pickDay??nextDay(cur);cur.days.forEach((d,i)=>{if(i!==nd)out.push({p:cur,d,i})})}
+ Object.keys(GOALS).forEach(g=>{
+  const c=PROG.filter(p=>p.g===g&&!ids.has(p.id)&&p.bars===want).sort((a,b)=>Math.abs(a.l-cur.l)-Math.abs(b.l-cur.l)||(b.l-a.l));
+  if(c[0]){const p=c[0],i=nextDay(p);ids.add(p.id);out.push({p,d:p.days[i],i})}
+ });
+ return out;
+}
 function weekInfo(){const m=monday(Date.now());const ss=S.sessions.filter(s=>s.t0>=m);return{ss,days:[0,1,2,3,4,5,6].map(i=>ss.some(s=>sameDay(s.t0,m+i*DAY+3600e3*12))),secs:ss.reduce((a,s)=>a+(s.t1-s.t0)/1000,0)}}
 function vHoy(){
  const p=P(S.prog),di=pickDay??nextDay(p),d=p.days[di],w=weekInfo(),last=S.sessions[S.sessions.length-1];
@@ -148,6 +163,9 @@ function vHoy(){
  ${p.days.length>1?`<div class="seg" role="group" aria-label="Rutina">${p.days.map((x,i)=>`<button data-a="pick" data-i="${i}" class="${i===di?'on':''}">${esc(x.n)}</button>`).join('')}</div>`:''}
  ${planList(d.it)}
  <button class="btn org wide big" data-a="start" data-i="${di}">Empezar entrenamiento</button>
+ <h2 style="margin-top:10px">Otras opciones para hoy</h2>
+ <div class="seg" role="group" aria-label="Equipo">${[['si','Con barras'],['no','Sin barras']].map(([k,n])=>`<button data-a="optb" data-b="${k}" class="${optB()===k?'on':''}">${n}</button>`).join('')}</div>
+ <div class="stack">${options().map(o=>`<details class="opt"><summary><span class="fs">${o.d.it.slice(0,3).map(([k])=>svg(E[k].s)).join('')}</span><span class="ft"><b>${esc(GOALS[o.p.g].n)}${o.p.days.length>1?' · Rutina '+esc(o.d.n):''}</b><small>${esc(o.p.n)} · ${o.d.it.length} ejercicios · ≈ ${estMin(o.p,o.d)} min</small></span><i class="chev"></i></summary>${planList(o.d.it)}<button class="btn org wide" style="margin-top:10px" data-a="start2" data-p="${o.p.id}" data-i="${o.i}">Empezar este entrenamiento</button></details>`).join('')}</div>
  <button class="btn ghost wide" data-a="free">Entreno libre (eliges los ejercicios)</button>
  ${last?`<div class="card soft"><p class="small mute">Última sesión · ${ago(last.t0)}</p><h3 style="margin-top:4px">${esc(last.name)}</h3><p class="small">${fmtMin((last.t1-last.t0)/1000)} · ${last.ex.reduce((a,e)=>a+e.sets.length,0)} series</p></div>`:`<div class="card soft"><h3>Tu primera sesión</h3><p class="small mute" style="margin-top:4px">Cada serie que marques queda guardada en este teléfono. La próxima vez verás lo que hiciste y la app te avisará cuándo subir de nivel.</p></div>`}
  </div>`;
@@ -251,16 +269,16 @@ function vEj(){
  return `<header class="top"><div class="wrap"><h1>Ejercicios</h1><p>${Object.keys(E).length} ejercicios en ${FAM.length} progresiones. Toca uno para ver la técnica, cómo hacerlo más fácil o más difícil, y tus récords.</p></div></header>
  <div class="wrap pad stack">
  <div class="seg"><button data-a="ejm" data-m="prog" class="${ejMode==='prog'?'on':''}">Progresiones</button><button data-a="ejm" data-m="all" class="${ejMode==='all'?'on':''}">Todos los ejercicios</button></div>
- ${ejMode==='prog'?FAM.map(f=>`<div class="card"><h3>${esc(f.n)}</h3><p class="small mute" style="margin-top:2px">${esc(f.d)} · de lo más fácil a lo más difícil</p><ol class="prg">${f.ks.map((k,i)=>`<li><button data-a="info" data-k="${k}"><span class="pn">${i+1}</span><span class="mini">${svg(E[k].s)}</span><span><b>${esc(E[k].n)}</b><small>${LV[E[k].lv]} · ${EQ[E[k].eq]}</small></span></button></li>`).join('')}</ol></div>`).join(''):`
+ ${ejMode==='prog'?`<p class="small mute">Toca una progresión para desplegarla. Toca la imagen para ver el movimiento y el nombre para ver la técnica.</p>`+FAM.map((f,fi)=>`<details class="fam" data-f="${fi}" ${openF.has(fi)?'open':''}><summary><span class="fs">${f.ks.slice(0,4).map(k=>svg(E[k].s)).join('')}</span><span class="ft"><b>${esc(f.n)}</b><small>${f.ks.length} pasos · ${esc(f.d)}</small></span><i class="chev"></i></summary><ol class="prg">${f.ks.map((k,i)=>`<li><span class="pn">${i+1}</span>${th(k,'mini')}<button data-a="info" data-k="${k}"><b>${esc(E[k].n)}</b><small>${LV[E[k].lv]} · ${EQ[E[k].eq]}</small></button></li>`).join('')}</ol></details>`).join(''):`
  <input class="search" id="q" placeholder="Buscar por nombre o músculo…" value="${esc(q)}">
  <div class="seg">${[['','Todos'],...Object.entries(EQ)].map(([k,n])=>`<button data-a="eqf" data-e="${k}" class="${eqF===k?'on':''}">${n}</button>`).join('')}</div>
  <div class="grid" id="eg">${ejGrid()}</div>`}</div>`;
 }
 function ejGrid(){const r=Object.entries(E).filter(([k,x])=>(!eqF||x.eq===eqF)&&(!q||norm(x.n+' '+x.m).includes(norm(q)))).sort((a,b)=>a[1].lv-b[1].lv);
- return r.map(([k,x])=>`<button class="ec" data-a="info" data-k="${k}">${svg(x.s)}<b>${esc(x.n)}</b><small>${EQ[x.eq]} · ${LV[x.lv]}</small></button>`).join('')||'<p class="empty">Sin resultados.</p>'}
+ return r.map(([k,x])=>`<div class="ec">${th(k)}<button data-a="info" data-k="${k}"><b>${esc(x.n)}</b><small>${EQ[x.eq]} · ${LV[x.lv]}</small></button></div>`).join('')||'<p class="empty">Sin resultados.</p>'}
 function infoSheet(k){
  const x=E[k],b=best(k),l=lastFor(k),u=U(k);
- sheet(`<div class="big">${svgA(k)}</div><h2 style="margin-top:14px">${esc(x.n)}</h2><p class="small mute" style="margin-top:4px">${EQ[x.eq]} · ${LV[x.lv]} · ${esc(x.m)}</p>
+ sheet(`<div class="big" data-a="pause">${svgA(k)}</div>${HASA.has(k)?'<p class="small mute" style="text-align:center;margin-top:6px">Toca la imagen para pausar o seguir el movimiento.</p>':'<p class="small mute" style="text-align:center;margin-top:6px">Postura fija: mantén esta posición.</p>'}<h2 style="margin-top:14px">${esc(x.n)}</h2><p class="small mute" style="margin-top:4px">${EQ[x.eq]} · ${LV[x.lv]} · ${esc(x.m)}</p>
  <p style="margin-top:12px">${esc(x.cue)}</p>
  <div class="goalb"><p><b>Más fácil:</b> ${esc(x.easy)}</p><p style="margin-top:6px"><b>Más difícil:</b> ${esc(x.hard)}</p></div>
  ${FAM.filter(f=>f.ks.includes(k)).map(f=>`<p style="margin-top:14px"><b>Progresión: ${esc(f.n)}</b> <span class="small mute">· paso ${f.ks.indexOf(k)+1} de ${f.ks.length}</span></p><div class="chs">${f.ks.map((kk,i)=>`<button data-a="info" data-k="${kk}" class="${kk===k?'on':''}"><span class="pn">${i+1}</span>${svg(E[kk].s)}<small>${esc(E[kk].n)}</small></button>`).join('')}</div>`).join('')}
@@ -326,7 +344,7 @@ function vAj(){
  ${BIP?'<button class="btn wide" style="margin-top:10px" data-a="install">Instalar app</button>':''}
  <p class="small mute" style="margin-top:8px">Ábrela siempre desde ese ícono. En iPhone, los datos de la app instalada son distintos a los de la pestaña de Safari. Cada teléfono guarda sus propios datos: para pasarlos a otro, usa el respaldo.</p></div>
  <div class="card"><h3>Borrar datos</h3><p class="small mute" style="margin-top:4px">Elimina todas las sesiones, metas y ajustes de este teléfono.</p><div class="drow"><button class="btn red" data-a="wipe">Borrar todo</button></div></div>
- <p class="small mute" style="text-align:center">Barras · versión 1.1 · ${S.sessions.length} sesiones guardadas</p>
+ <p class="small mute" style="text-align:center">Barras · versión 1.2 · ${S.sessions.length} sesiones guardadas</p>
  </div>`;
 }
 async function exportData(){
@@ -363,6 +381,10 @@ const act={
  gskip:b=>{const a=A();a.cur=nextAfter(+b.dataset.i,+b.dataset.j);save();render()},
  gmove:b=>{const a=A(),c=curSet();if(!c)return;const n=a.ex.length,d=+b.dataset.d;for(let k=1;k<=n;k++){const i=(c.i+d*k+n*k)%n,j=a.ex[i].sets.findIndex(s=>!s.d);if(j>=0){a.cur={i,j};save();render();window.scrollTo(0,0);return}}toast('No quedan series en otros ejercicios')},
  ejm:b=>{ejMode=b.dataset.m;render()},
+ optb:b=>{optBar=b.dataset.b;render()},
+ start2:b=>start(b.dataset.p,+b.dataset.i),
+ anim:b=>{const k=b.dataset.k;if(!HASA.has(k)){toast('Postura fija: se mantiene sin moverse');return}const on=!b.classList.contains('on');b.classList.toggle('on',on);b.innerHTML=(on?svgA(k):svg(E[k].s))+'<i class="pl"></i>'},
+ pause:b=>{const v=b.querySelector('svg');if(!v||!v.pauseAnimations)return;if(v.animationsPaused())v.unpauseAnimations();else v.pauseAnimations()},
  barf:b=>{barF=b.dataset.b;render()},
  addset:b=>{const e=A().ex[+b.dataset.i],l=e.sets[e.sets.length-1];e.sets.push({v:l?l.v:e.lo,d:false});save();paintEx(+b.dataset.i)},
  delset:b=>{const i=+b.dataset.i,e=A().ex[i];if(e.sets.length>1){e.sets.pop();save();paintEx(i)}},
@@ -392,6 +414,7 @@ document.addEventListener('change',e=>{
  else if(t.id==='chsel'){chK=t.value;drawChart()}
  else if(t.id==='imp'&&t.files[0]){importData(t.files[0]);t.value=''}
 });
+document.addEventListener('toggle',e=>{const t=e.target;if(t.classList&&t.classList.contains('fam')){const i=+t.dataset.f;t.open?openF.add(i):openF.delete(i)}},true);
 document.addEventListener('input',e=>{
  if(e.target.id==='note'&&A()){A().note=e.target.value;save()}
  else if(e.target.id==='q'){q=e.target.value;$('#eg').innerHTML=ejGrid()}
