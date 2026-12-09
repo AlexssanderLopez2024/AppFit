@@ -1,0 +1,17 @@
+{
+  "name": "Barras · Entrenamiento",
+  "short_name": "Barras",
+  "description": "Calistenia: muscle up, fuerza e hipertrofia, con cronómetro e historial.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#ff5a1f",
+  "theme_color": "#ff5a1f",
+  "lang": "es",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
