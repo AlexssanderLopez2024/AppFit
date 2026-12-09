@@ -170,28 +170,56 @@ const fam=[
 
 /* ---------- rutinas ---------- */
 const progs=[
- {id:'pil1',g:'pil',l:1,n:'Fundamentos',rest:30,wk:'3 días por semana, alternando A y B',d:'Aprendes a respirar, activar el centro y mover la columna con control.',
+ {id:'pil1',g:'pil',c:'pcomp',l:1,n:'Fundamentos',rest:30,wk:'3 días por semana, alternando A y B',d:'Aprendes a respirar, activar el centro y mover la columna con control.',
   days:[{n:'A · Alfombra',it:[['catCow',2,8,10],['pelvicTilt',2,10,12],['bridgeP',3,8,10],['hundredK',2,30,40],['chestLift',2,10,12],['toeTap',2,8,10],['clam',2,10,12],['swanPrep',2,8,10],['spineStretch',2,6,8]]},
         {n:'B · Pelota y elástico',it:[['ballSquat',3,10,12],['bridgeSqueeze',3,10,12],['bandRow',3,12,15],['bandApart',2,12,15],['ballBackExt',2,10,12],['birdDog',2,8,10],['bandRollUp',2,6,8],['sideLeg',2,10,12]]}],
   goal:['Los cien con rodillas en mesa completos (100 bombeos)','10 puentes articulados lentos','8 roll up asistidos con elástico','30 s de plancha']},
- {id:'pilx1',g:'pil',l:1,n:'Express 15 minutos',rest:20,wk:'Cuando tengas poco tiempo',d:'Una rutina corta en la alfombra para activar el centro y soltar la espalda.',
+ {id:'pilx1',g:'pil',c:'pexp',l:1,n:'Express básico',rest:20,wk:'Cuando tengas poco tiempo',d:'Una rutina corta en la alfombra para activar el centro y soltar la espalda.',
   days:[{n:'Alfombra',it:[['catCow',1,8,10],['hundredK',1,40,50],['bridgeP',2,8,10],['toeTap',2,8,10],['swanPrep',2,6,8],['clam',2,10,12],['spineStretch',1,6,8]]}],
   goal:['Hacerla 3 veces en una semana']},
- {id:'pil2',g:'pil',l:2,n:'Mat clásico',rest:30,wk:'3 días por semana, alternando A y B',d:'Los ejercicios clásicos de pilates en la alfombra, más trabajo con pelota y elástico.',
+ {id:'pil2',g:'pil',c:'pcomp',l:2,n:'Mat clásico',rest:30,wk:'3 días por semana, alternando A y B',d:'Los ejercicios clásicos de pilates en la alfombra, más trabajo con pelota y elástico.',
   days:[{n:'A · Alfombra',it:[['hundred',2,50,60],['rollUp',3,6,8],['legCircle',2,5,8],['rollBall',2,8,10],['singleLeg',3,8,10],['doubleLeg',3,6,8],['swimming',3,20,30],['legPullFront',2,6,8],['sideP',2,20,30]]},
         {n:'B · Pelota y elástico',it:[['ballBridge',3,10,12],['ballRollout',3,8,10],['ballPass',3,6,8],['bandClam',3,12,15],['bandKick',3,10,12],['bandLegPress',3,10,12],['swan',2,6,8],['scissors',3,8,10],['teaserPrep',3,5,8]]}],
   goal:['10 roll up seguidos sin impulso','Los cien con piernas a 45°','30 s de natación','5 teaser con rodillas dobladas']},
- {id:'pilx2',g:'pil',l:2,n:'Core 20 minutos',rest:20,wk:'2 a 3 veces por semana, sola o después de otra rutina',d:'La serie de abdominales de pilates, seguida y con descansos cortos.',
+ {id:'pilx2',g:'pil',c:'pcore',l:2,n:'Core intermedio',rest:20,wk:'2 a 3 veces por semana, sola o después de otra rutina',d:'La serie de abdominales de pilates, seguida y con descansos cortos.',
   days:[{n:'Alfombra',it:[['hundred',1,50,60],['rollUp',2,6,8],['singleLeg',2,8,10],['doubleLeg',2,6,8],['scissors',2,8,10],['legPullFront',2,6,8],['swimming',2,20,30]]}],
   goal:['Hacerla completa sin bajar la cabeza entre ejercicios']},
- {id:'pil3',g:'pil',l:3,n:'Avanzado',rest:30,wk:'3 días por semana, alternando A y B',d:'Teaser, roll over, navaja y trabajo exigente con pelota.',
+ {id:'pil3',g:'pil',c:'pcomp',l:3,n:'Avanzado',rest:30,wk:'3 días por semana, alternando A y B',d:'Teaser, roll over, navaja y trabajo exigente con pelota.',
   days:[{n:'A · Alfombra',it:[['hundred',2,60,60],['rollUp',3,8,10],['rollOver',3,5,6],['teaser',3,3,5],['jackknife',3,4,6],['scissors',3,10,12],['legPullBack',3,5,6],['pushUpP',3,4,6],['swan',3,8,8]]},
         {n:'B · Pelota y elástico',it:[['ballHamCurl',3,8,12],['ballPike',3,6,10],['ballPass',3,10,10],['bandSideLeg',3,12,15],['legPullFront',3,8,8],['swimming',3,40,45],['doubleLeg',3,10,10],['teaser',2,5,5]]}],
   goal:['5 teaser seguidos','5 roll over controlados','10 curl femoral con pelota','5 flexiones pilates']},
- {id:'pilx3',g:'pil',l:3,n:'Pelota y elástico intenso',rest:25,wk:'1 a 2 veces por semana',d:'Circuito de cuerpo completo usando solo la pelota y los elásticos.',
+ {id:'pilx3',g:'pil',c:'ppel',l:3,n:'Pelota y elástico avanzado',rest:25,wk:'1 a 2 veces por semana',d:'Circuito de cuerpo completo usando solo la pelota y los elásticos.',
   days:[{n:'Circuito',it:[['ballSquat',3,15,15],['ballHamCurl',3,10,12],['ballPike',3,8,10],['bandRow',3,15,15],['bandFront',3,12,15],['ballRollout',3,10,12],['bandKick',3,12,15],['ballPass',3,10,10]]}],
-  goal:['Completar las 3 vueltas sin pausas extra']}
+  goal:['Completar las 3 vueltas sin pausas extra']},
+ {id:'pilc1',g:'pil',c:'pcore',l:1,n:'Core básico',rest:25,wk:'2 a 3 veces por semana',d:'Aprendes a activar el abdomen profundo sin forzar el cuello ni la espalda.',
+  days:[{n:'Alfombra',it:[['pelvicTilt',2,10,12],['toeTap',3,8,10],['hundredK',2,40,50],['chestLift',3,10,12],['birdDog',2,8,10],['plank',2,20,30],['bandRollUp',2,6,8]]}],
+  goal:['Los cien con rodillas en mesa completos','45 s de plancha','10 toques de talones por lado sin mover la pelvis']},
+ {id:'pilc3',g:'pil',c:'pcore',l:3,n:'Core avanzado',rest:25,wk:'2 a 3 veces por semana',d:'Teaser, navaja y pica con pelota: abdomen fuerte y con mucho control.',
+  days:[{n:'Alfombra y pelota',it:[['hundred',2,60,60],['teaser',3,4,5],['doubleLeg',3,10,10],['scissors',3,12,12],['jackknife',3,4,6],['ballPike',3,6,8],['legPullFront',3,8,8],['rollOver',2,5,5]]}],
+  goal:['5 teaser seguidos','5 navajas controladas','8 picas con pelota']},
+ {id:'pilp1',g:'pil',c:'ppel',l:1,n:'Pelota y elástico básico',rest:30,wk:'2 a 3 veces por semana',d:'Cuerpo completo con pelota grande y elásticos, ideal para empezar.',
+  days:[{n:'Circuito',it:[['ballSquat',3,10,12],['bridgeSqueeze',3,10,12],['ballBridge',2,8,10],['bandRow',3,12,15],['bandApart',2,12,15],['bandFront',2,10,12],['ballBackExt',2,10,12],['bandLegPress',2,10,12]]}],
+  goal:['15 sentadillas con pelota','12 puentes con pies en la pelota','15 remos con elástico']},
+ {id:'pilp2',g:'pil',c:'ppel',l:2,n:'Pelota y elástico intermedio',rest:30,wk:'2 a 3 veces por semana',d:'Más estabilidad: rodillo, pase de pelota y glúteos con elástico.',
+  days:[{n:'Circuito',it:[['ballBridge',3,12,12],['ballRollout',3,8,10],['ballPass',3,6,8],['bandClam',3,12,15],['bandKick',3,12,12],['bandSideLeg',3,12,12],['bandRow',3,15,15],['ballSquat',3,15,15]]}],
+  goal:['10 rodillos con pelota','8 pases de pelota manos a pies','15 patadas de glúteo con elástico por lado']},
+ {id:'pile2',g:'pil',c:'pexp',l:2,n:'Express intermedio',rest:20,wk:'Cuando tengas poco tiempo',d:'Los clásicos de la alfombra en 15 minutos.',
+  days:[{n:'Alfombra',it:[['hundred',1,50,60],['rollUp',2,6,6],['singleLeg',2,8,10],['swimming',2,20,30],['legPullFront',2,6,6],['clam',2,12,12],['spineStretch',1,6,8]]}],
+  goal:['Hacerla 3 veces en una semana']},
+ {id:'pile3',g:'pil',c:'pexp',l:3,n:'Express avanzado',rest:20,wk:'Cuando tengas poco tiempo',d:'Teaser, roll over y flexión pilates en 15 minutos.',
+  days:[{n:'Alfombra',it:[['hundred',1,60,60],['teaser',2,4,5],['rollOver',2,5,5],['doubleLeg',2,10,10],['swimming',2,40,40],['legPullBack',2,5,5],['pushUpP',2,4,5]]}],
+  goal:['Hacerla 3 veces en una semana']}
 ];
+const cats={
+ pcomp:{n:'Pilates completo',d:'Rutinas de cuerpo completo: un día en la alfombra y otro con pelota y elástico.',tip:'En pilates importa más el control que la cantidad: cada repetición lenta, exhala en el esfuerzo y mantén el ombligo hacia la columna.'},
+ pcore:{n:'Pilates core',d:'Abdomen profundo, oblicuos y control de la columna. Sola o después de otra rutina.',tip:'Si sientes tensión en el cuello, apoya la cabeza y baja el nivel. La zona lumbar no debe despegarse del suelo.'},
+ ppel:{n:'Pilates con pelota y elástico',d:'Cuerpo completo con pelota grande y elásticos.',tip:'Con la pelota, avanza solo cuando la controles sin que ruede. Con el elástico, vuelve siempre lento: esa parte también trabaja.'},
+ pexp:{n:'Pilates express',d:'Rutinas cortas de unos 15 minutos para los días con poco tiempo.',tip:'Hazla seguida, con descansos cortos. Es ideal al despertar o como pausa activa.'}
+};
+const ORD=Object.keys(cats);progs.sort((a,b)=>ORD.indexOf(a.c)-ORD.indexOf(b.c)||a.l-b.l);
+const hero=(()=>{const fs=[rollA,rollB,rollC,Q(100,151,-125,-110,-35,-35,-40,-40)];
+ const one=q=>SEG.map(([a,b,w])=>C(q[a],q[b],w,F)).join('')+`<circle cx="${q.h[0]}" cy="${q.h[1]}" r="10.5" fill="${F}"/>`;
+ return `<svg viewBox="0 30 800 140" role="img" aria-label="Del roll up al teaser">${fs.map((q,i)=>`<g transform="translate(${i*200},0)"><rect x="18" y="157" width="164" height="6" rx="3" fill="${B}" opacity=".55"/>${one(q)}</g>`).join('')}${[[175,225],[375,425],[575,625]].map(([a,b])=>`<path d="M${a} 70 L${b-8} 70" stroke="currentColor" stroke-width="2.5" stroke-dasharray="2 7" stroke-linecap="round"/><polygon points="${b-2},70 ${b-12},64 ${b-12},76" fill="currentColor"/>`).join('')}</svg>`;})();
 const warm=['1 min de respiración: inhala por la nariz abriendo las costillas, exhala largo por la boca','8 básculas pélvicas lentas','8 gato y vaca','10 círculos de hombros y 5 de cadera por lado','3 bajadas de columna de pie, vértebra a vértebra','30 s activando el centro: ombligo hacia la columna'];
-DATA.PIL={progs,fam,warm,eq:['mat','pelota','elas']};
+DATA.PIL={progs,fam,warm,cats,hero,eq:['mat','pelota','elas']};
 })();
