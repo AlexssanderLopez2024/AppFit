@@ -1,5 +1,5 @@
 {
-const {E,EQ,LV,GOALS,PROG,FAM,WARM,HERO,svg,svgA}=DATA;
+const {E,EQ,LV,GOALS,PROG,FAM,WARM,HERO,svg,svgA}=DATA;const PIL=DATA.PIL;const ALLP=[...PROG,...PIL.progs];
 const KEY='barras-v1';
 const DEF={v:1,prog:'mu1',sessions:[],active:null,goals:{},week:3,beep:true,wake:true};
 const $=(s,r=document)=>r.querySelector(s);
@@ -8,12 +8,12 @@ const fmtT=s=>{s=Math.max(0,Math.round(s));const h=Math.floor(s/3600),m=Math.flo
 const fmtMin=s=>{const m=Math.round(s/60);return m>=60?Math.floor(m/60)+' h '+(m%60)+' min':m+' min'};
 const fmtD=t=>new Date(t).toLocaleDateString('es-CL',{weekday:'short',day:'numeric',month:'short'});
 const DAY=864e5;
-const P=id=>PROG.find(p=>p.id===id);
+const P=id=>ALLP.find(p=>p.id===id);
 const U=k=>E[k].u==='s'?'s':'rep';
 const u2=k=>E[k].u==='s'?'segundos':'repeticiones';
 const rng=(lo,hi,k)=>(lo===hi?lo:lo+'–'+hi)+(E[k].u==='s'?' s':'');
 const rx=(n,lo,hi,k)=>`${n} × ${rng(lo,hi,k)}`;
-const progName=p=>`${GOALS[p.g].n} · ${LV[p.l]}`;
+const progName=p=>`${(GOALS[p.g]||{n:'Pilates'}).n} · ${LV[p.l]}`;
 const monday=t=>{const d=new Date(t);d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return d.getTime()};
 const sameDay=(a,b)=>new Date(a).toDateString()===new Date(b).toDateString();
 
@@ -50,6 +50,9 @@ async function finish(noAsk){
  S.active=null;save();stopT();unwake();toast('Sesión guardada');go('avance');
 }
 const A=()=>S.active;
+const isPil=()=>{const a=A(),p=a&&a.prog&&P(a.prog);return !!p&&p.g==='pil'};
+const WLst=()=>isPil()?PIL.warm:WARM;
+const WTit=()=>isPil()?'Movilidad, 5 min':'Calentamiento, 8 min';
 const guided=()=>!!A()&&view==='hoy'&&A().mode!=='list';
 const repaint=i=>{if(guided())render();else paintEx(i)};
 function order(){const o=[];A().ex.forEach((e,i)=>e.sets.forEach((s,j)=>o.push([i,j])));return o}
@@ -113,6 +116,7 @@ function ask(msg,ok='Sí',danger){return new Promise(res=>{sheet(`<p style="font
 $('#dlg').addEventListener('click',e=>{if(e.target.id==='dlg')closeDlg(false)});
 
 const IC={
+ pil:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="4.6" r="2.2"/><path d="M12 7.5v6.5M5 11l7 3 7-3M7.5 19.5 12 14l4.5 5.5M3 21.5h18"/></svg>',
  hoy:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 5h18"/><path d="M12 5v4"/><circle cx="12" cy="11.5" r="2.2"/><path d="M12 14v4l-3 3M12 18l3 3M8 9l4 3 4-3"/></svg>',
  prog:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>',
  ej:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
@@ -120,11 +124,11 @@ const IC={
  aj:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="17" r="2.2"/></svg>'
 };
 function paintTabs(){
- const t=[['hoy',A()?'Entrenando':'Hoy'],['prog','Programas'],['ej','Ejercicios'],['avance','Progreso'],['aj','Ajustes']];
+ const t=[['hoy',A()?'Entrenando':'Hoy'],['prog','Programas'],['ej','Ejercicios'],['avance','Progreso'],['pil','Pilates'],['aj','Ajustes']];
  $('#tabs').innerHTML=t.map(([k,n])=>`<button data-a="tab" data-v="${k}" class="${view===k?'on':''}" ${view===k?'aria-current="page"':''}>${IC[k]}<span>${n}</span>${k==='hoy'&&A()&&view!=='hoy'?'<i class="dot"></i>':''}</button>`).join('');
 }
 function go(v){view=v;render();window.scrollTo(0,0)}
-function render(){paintTabs();const f={hoy:A()?vSession:vHoy,prog:vProg,ej:vEj,avance:vAvance,aj:vAj}[view];$('#app').innerHTML=f();if(view==='avance')drawChart()}
+function render(){paintTabs();const f={hoy:A()?vSession:vHoy,prog:vProg,ej:vEj,avance:vAvance,pil:vPil,aj:vAj}[view];$('#app').innerHTML=f();if(view==='avance')drawChart()}
 
 const HASA=new Set(Object.keys(E).filter(k=>svgA(k)!==svg(E[k].s)));
 const th=(k,cls='')=>`<span class="th ${cls}" data-a="anim" data-k="${k}" role="button" aria-label="Ver movimiento de ${esc(E[k].n)}">${svg(E[k].s)}<i class="pl ${HASA.has(k)?'':'fx'}"></i></span>`;
@@ -203,7 +207,7 @@ function vSession(){
 }
 function vList(){
  const a=A();
- return `<details class="warm"><summary>Calentamiento, 8 min <span class="small mute" id="wc">${a.warm.length} de ${WARM.length}</span></summary>${WARM.map((w,i)=>`<label class="chk"><input type="checkbox" data-w="${i}" ${a.warm.includes(i)?'checked':''}> ${esc(w)}</label>`).join('')}<div style="height:8px"></div></details>
+ return `<details class="warm"><summary>${WTit()} <span class="small mute" id="wc">${a.warm.length} de ${WLst().length}</span></summary>${WLst().map((w,i)=>`<label class="chk"><input type="checkbox" data-w="${i}" ${a.warm.includes(i)?'checked':''}> ${esc(w)}</label>`).join('')}<div style="height:8px"></div></details>
  <div class="stack" id="exs">${a.ex.map(exCard).join('')||'<p class="empty">Agrega tu primer ejercicio.</p>'}</div>
  <button class="btn ghost wide" data-a="addex">+ Agregar ejercicio</button>
  <label class="f">Notas de la sesión<textarea id="note" placeholder="Cómo te sentiste, molestias, qué cambiar…">${esc(a.note)}</textarea></label>
@@ -214,7 +218,7 @@ function vGuide(){
  const a=A(),o=order(),dn=o.filter(([i,j])=>a.ex[i].sets[j].d).length;
  const bar=`<div class="gprog" aria-label="Progreso de la sesión"><i style="width:${o.length?dn/o.length*100:0}%"></i></div><p class="small mute" style="margin-top:-6px">${dn} de ${o.length} series</p>`;
  if(!a.ex.length)return `<p class="empty">Esta sesión no tiene ejercicios.</p><button class="btn org wide big" data-a="addex">+ Agregar ejercicio</button>`;
- if(!a.warmOk)return `${bar}<section class="g"><p class="glab">Antes de empezar</p><h1 class="gname">Calentamiento, 8 min</h1><div>${WARM.map((w,i)=>`<label class="chk"><input type="checkbox" data-w="${i}" ${a.warm.includes(i)?'checked':''}> ${esc(w)}</label>`).join('')}</div>
+ if(!a.warmOk)return `${bar}<section class="g"><p class="glab">Antes de empezar</p><h1 class="gname">${WTit()}</h1><div>${WLst().map((w,i)=>`<label class="chk"><input type="checkbox" data-w="${i}" ${a.warm.includes(i)?'checked':''}> ${esc(w)}</label>`).join('')}</div>
  <button class="btn org wide big" data-a="warmok">Listo, empezar</button><p style="text-align:center"><button class="link" data-a="warmok">Saltar calentamiento</button></p></section>`;
  if(T&&T.mode==='rest'&&a.ex[T.i]){
   const e=a.ex[T.i],x=E[e.k],s=e.sets[T.j],left=(T.end-Date.now())/1000;
@@ -274,26 +278,56 @@ function vProg(){
  </div>`;
 }
 
+
+/* ---------- vista: pilates ---------- */
+let pilMode='rut',pilLv=1,pilEq='';const openP=new Set();
+const PEQ=()=>PIL.eq;
+function eqTags(p){return [...new Set(p.days.flatMap(d=>d.it.map(([k])=>E[k].eq)))].filter(e=>PEQ().includes(e)).map(e=>`<span class="eqb nb">${EQ[e]}</span>`).join(' ')}
+function vPil(){
+ const ks=Object.keys(E).filter(k=>E[k].pil);
+ return `<header class="top"><div class="wrap"><h1>Pilates</h1><p>${ks.length} ejercicios y ${PIL.progs.length} rutinas con alfombra, pelota y elásticos, de básico a avanzado.</p></div></header>
+ <div class="wrap pad stack">
+ <div class="seg">${[['rut','Rutinas'],['prog','Progresiones'],['all','Ejercicios']].map(([k,n])=>`<button data-a="pilm" data-m="${k}" class="${pilMode===k?'on':''}">${n}</button>`).join('')}</div>
+ ${pilMode==='rut'?pilRut():pilMode==='prog'?pilProg():pilAll(ks)}
+ </div>`;
+}
+function pilRut(){
+ const L=PIL.progs.filter(p=>p.l===pilLv);
+ return `<p class="olab">Nivel</p><div class="seg">${[1,2,3].map(l=>`<button data-a="pillv" data-l="${l}" class="${pilLv===l?'on':''}">${LV[l]}</button>`).join('')}</div>
+ ${L.map(p=>`<article class="pc"><span class="lvl">${LV[p.l]}</span> ${eqTags(p)}<h2>${esc(p.n)}</h2><p style="margin-top:6px">${esc(p.d)}</p><p class="small mute" style="margin-top:6px">${esc(p.wk)} · descanso ${fmtT(p.rest)}</p>
+ <div class="stack" style="margin-top:10px">${p.days.map((d,i)=>{const id=p.id+'-'+i;return `<details class="opt" data-op="${id}" ${openP.has(id)?'open':''}><summary><span class="fs">${d.it.slice(0,3).map(([k])=>svg(E[k].s)).join('')}</span><span class="ft"><b>${esc(d.n)}</b><small>${d.it.length} ejercicios · ≈ ${estMin(p,d)} min</small></span><i class="chev"></i></summary>${planList(d.it)}<button class="btn org wide" style="margin-top:10px" data-a="start2" data-p="${p.id}" data-i="${i}">Empezar ${esc(d.n)}</button></details>`}).join('')}</div>
+ <div class="goalb"><b>Pasas al siguiente nivel con:</b><ul>${p.goal.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div></article>`).join('')}
+ <div class="card soft"><b>Consejo</b><p class="small" style="margin-top:4px">En pilates importa más el control que la cantidad: cada repetición lenta, exhala en el esfuerzo y mantén el ombligo hacia la columna. Si se te cae la técnica, para la serie.</p></div>`;
+}
+function pilProg(){
+ return `<p class="small mute">Toca una progresión para desplegarla. Toca la imagen para ver el movimiento y el nombre para ver la técnica.</p>`+PIL.fam.map((f,fi)=>`<details class="fam" data-f="p${fi}" ${openF.has('p'+fi)?'open':''}><summary><span class="fs">${f.ks.slice(0,4).map(k=>svg(E[k].s)).join('')}</span><span class="ft"><b>${esc(f.n)}</b><small>${f.ks.length} pasos · ${esc(f.d)}</small></span><i class="chev"></i></summary><ol class="prg">${f.ks.map((k,i)=>`<li><span class="pn">${i+1}</span>${th(k,'mini')}<button data-a="info" data-k="${k}"><b>${esc(E[k].n)}</b><small>${LV[E[k].lv]} · ${EQ[E[k].eq]}</small></button></li>`).join('')}</ol></details>`).join('');
+}
+function pilAll(ks){
+ const r=ks.filter(k=>!pilEq||E[k].eq===pilEq).sort((a,b)=>E[a].lv-E[b].lv);
+ return `<div class="seg">${[['','Todos'],...PEQ().map(e=>[e,EQ[e]])].map(([k,n])=>`<button data-a="pileq" data-e="${k}" class="${pilEq===k?'on':''}">${n}</button>`).join('')}</div>
+ <div class="grid">${r.map(k=>`<div class="ec">${th(k)}<button data-a="info" data-k="${k}"><b>${esc(E[k].n)}</b><small>${EQ[E[k].eq]} · ${LV[E[k].lv]}</small></button></div>`).join('')}</div>`;
+}
+
 /* ---------- vista: ejercicios ---------- */
 function vEj(){
- return `<header class="top"><div class="wrap"><h1>Ejercicios</h1><p>${Object.keys(E).length} ejercicios en ${FAM.length} progresiones. Toca uno para ver la técnica, cómo hacerlo más fácil o más difícil, y tus récords.</p></div></header>
+ return `<header class="top"><div class="wrap"><h1>Ejercicios</h1><p>${Object.values(E).filter(x=>!x.pil).length} ejercicios en ${FAM.length} progresiones. Toca uno para ver la técnica, cómo hacerlo más fácil o más difícil, y tus récords.</p></div></header>
  <div class="wrap pad stack">
  <div class="seg"><button data-a="ejm" data-m="prog" class="${ejMode==='prog'?'on':''}">Progresiones</button><button data-a="ejm" data-m="all" class="${ejMode==='all'?'on':''}">Todos los ejercicios</button></div>
- ${ejMode==='prog'?`<p class="small mute">Toca una progresión para desplegarla. Toca la imagen para ver el movimiento y el nombre para ver la técnica.</p>`+FAM.map((f,fi)=>`<details class="fam" data-f="${fi}" ${openF.has(fi)?'open':''}><summary><span class="fs">${f.ks.slice(0,4).map(k=>svg(E[k].s)).join('')}</span><span class="ft"><b>${esc(f.n)}</b><small>${f.ks.length} pasos · ${esc(f.d)}</small></span><i class="chev"></i></summary><ol class="prg">${f.ks.map((k,i)=>`<li><span class="pn">${i+1}</span>${th(k,'mini')}<button data-a="info" data-k="${k}"><b>${esc(E[k].n)}</b><small>${LV[E[k].lv]} · ${EQ[E[k].eq]}</small></button></li>`).join('')}</ol></details>`).join(''):`
+ ${ejMode==='prog'?`<p class="small mute">Toca una progresión para desplegarla. Toca la imagen para ver el movimiento y el nombre para ver la técnica.</p>`+FAM.map((f,fi)=>`<details class="fam" data-f="${fi}" ${openF.has(String(fi))?'open':''}><summary><span class="fs">${f.ks.slice(0,4).map(k=>svg(E[k].s)).join('')}</span><span class="ft"><b>${esc(f.n)}</b><small>${f.ks.length} pasos · ${esc(f.d)}</small></span><i class="chev"></i></summary><ol class="prg">${f.ks.map((k,i)=>`<li><span class="pn">${i+1}</span>${th(k,'mini')}<button data-a="info" data-k="${k}"><b>${esc(E[k].n)}</b><small>${LV[E[k].lv]} · ${EQ[E[k].eq]}</small></button></li>`).join('')}</ol></details>`).join(''):`
  <input class="search" id="q" placeholder="Buscar por nombre o músculo…" value="${esc(q)}">
- <div class="seg">${[['','Todos'],...Object.entries(EQ)].map(([k,n])=>`<button data-a="eqf" data-e="${k}" class="${eqF===k?'on':''}">${n}</button>`).join('')}</div>
+ <div class="seg">${[['','Todos'],...Object.entries(EQ).filter(([k])=>!PIL.eq.includes(k))].map(([k,n])=>`<button data-a="eqf" data-e="${k}" class="${eqF===k?'on':''}">${n}</button>`).join('')}</div>
  <div class="grid" id="eg">${ejGrid()}</div>`}</div>`;
 }
-function ejGrid(){const r=Object.entries(E).filter(([k,x])=>(!eqF||x.eq===eqF)&&(!q||norm(x.n+' '+x.m).includes(norm(q)))).sort((a,b)=>a[1].lv-b[1].lv);
+function ejGrid(){const r=Object.entries(E).filter(([k,x])=>!x.pil&&(!eqF||x.eq===eqF)&&(!q||norm(x.n+' '+x.m).includes(norm(q)))).sort((a,b)=>a[1].lv-b[1].lv);
  return r.map(([k,x])=>`<div class="ec">${th(k)}<button data-a="info" data-k="${k}"><b>${esc(x.n)}</b><small>${EQ[x.eq]} · ${LV[x.lv]}</small></button></div>`).join('')||'<p class="empty">Sin resultados.</p>'}
 function infoSheet(k){
  const x=E[k],b=best(k),l=lastFor(k),u=U(k);
  sheet(`<div class="big" data-a="pause">${svgA(k)}</div>${HASA.has(k)?'<p class="small mute" style="text-align:center;margin-top:6px">Toca la imagen para pausar o seguir el movimiento.</p>':'<p class="small mute" style="text-align:center;margin-top:6px">Postura fija: mantén esta posición.</p>'}<h2 style="margin-top:14px">${esc(x.n)}</h2><p class="small mute" style="margin-top:4px">${EQ[x.eq]} · ${LV[x.lv]} · ${esc(x.m)}</p>
  <p style="margin-top:12px">${esc(x.cue)}</p>
  <div class="goalb"><p><b>Más fácil:</b> ${esc(x.easy)}</p><p style="margin-top:6px"><b>Más difícil:</b> ${esc(x.hard)}</p></div>
- ${FAM.filter(f=>f.ks.includes(k)).map(f=>`<p style="margin-top:14px"><b>Progresión: ${esc(f.n)}</b> <span class="small mute">· paso ${f.ks.indexOf(k)+1} de ${f.ks.length}</span></p><div class="chs">${f.ks.map((kk,i)=>`<button data-a="info" data-k="${kk}" class="${kk===k?'on':''}"><span class="pn">${i+1}</span>${svg(E[kk].s)}<small>${esc(E[kk].n)}</small></button>`).join('')}</div>`).join('')}
+ ${[...FAM,...PIL.fam].filter(f=>f.ks.includes(k)).map(f=>`<p style="margin-top:14px"><b>Progresión: ${esc(f.n)}</b> <span class="small mute">· paso ${f.ks.indexOf(k)+1} de ${f.ks.length}</span></p><div class="chs">${f.ks.map((kk,i)=>`<button data-a="info" data-k="${kk}" class="${kk===k?'on':''}"><span class="pn">${i+1}</span>${svg(E[kk].s)}<small>${esc(E[kk].n)}</small></button>`).join('')}</div>`).join('')}
  ${b?`<p style="margin-top:12px"><b>Tu récord:</b> ${b.v} ${u} (${fmtD(b.t)})${l?` · <b>Última vez:</b> ${l.v.join(' · ')} ${u}`:''}</p>`:''}
- <p class="small mute" style="margin-top:12px">¿Quieres verlo en movimiento? Busca "${esc(x.n)} calistenia" en YouTube.</p>
+ <p class="small mute" style="margin-top:12px">¿Quieres verlo en movimiento? Busca "${esc(x.n)} ${x.pil?'pilates':'calistenia'}" en YouTube.</p>
  <div class="drow"><button class="btn ghost" data-a="dno">Cerrar</button></div>`);
  setTimeout(()=>document.querySelectorAll('.chs .on').forEach(b=>{const c=b.parentElement;c.scrollLeft=b.offsetLeft-c.clientWidth/2+b.clientWidth/2}),30);
 }
@@ -354,7 +388,7 @@ function vAj(){
  ${BIP?'<button class="btn wide" style="margin-top:10px" data-a="install">Instalar app</button>':''}
  <p class="small mute" style="margin-top:8px">Ábrela siempre desde ese ícono. En iPhone, los datos de la app instalada son distintos a los de la pestaña de Safari. Cada teléfono guarda sus propios datos: para pasarlos a otro, usa el respaldo.</p></div>
  <div class="card"><h3>Borrar datos</h3><p class="small mute" style="margin-top:4px">Elimina todas las sesiones, metas y ajustes de este teléfono.</p><div class="drow"><button class="btn red" data-a="wipe">Borrar todo</button></div></div>
- <p class="small mute" style="text-align:center">Barras · versión 1.3 · ${S.sessions.length} sesiones guardadas</p>
+ <p class="small mute" style="text-align:center">Barras · versión 1.4 · ${S.sessions.length} sesiones guardadas</p>
  </div>`;
 }
 async function exportData(){
@@ -391,6 +425,9 @@ const act={
  gskip:b=>{const a=A();a.cur=nextAfter(+b.dataset.i,+b.dataset.j);save();render()},
  gmove:b=>{const a=A(),c=curSet();if(!c)return;const n=a.ex.length,d=+b.dataset.d;for(let k=1;k<=n;k++){const i=(c.i+d*k+n*k)%n,j=a.ex[i].sets.findIndex(s=>!s.d);if(j>=0){a.cur={i,j};save();render();window.scrollTo(0,0);return}}toast('No quedan series en otros ejercicios')},
  ejm:b=>{ejMode=b.dataset.m;render()},
+ pilm:b=>{pilMode=b.dataset.m;render()},
+ pillv:b=>{pilLv=+b.dataset.l;render()},
+ pileq:b=>{pilEq=b.dataset.e;render()},
  optb:b=>{optBar=b.dataset.b;render()},
  start2:b=>start(b.dataset.p,+b.dataset.i),
  optlv:b=>{optSel[b.dataset.g]=b.dataset.id;openOpt.add(b.dataset.g);render()},
@@ -420,13 +457,13 @@ const act={
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;unlock();const f=act[b.dataset.a];if(f){e.preventDefault();f(b)}});
 document.addEventListener('change',e=>{
  const t=e.target;
- if(t.dataset.w!=null&&A()){const i=+t.dataset.w,w=A().warm;t.checked?w.includes(i)||w.push(i):w.splice(w.indexOf(i),1);save();const c=$('#wc');if(c)c.textContent=`${w.length} de ${WARM.length}`;if(A().warm.length===WARM.length&&guided()){A().warmOk=true;save();render();window.scrollTo(0,0)}}
+ if(t.dataset.w!=null&&A()){const i=+t.dataset.w,w=A().warm;t.checked?w.includes(i)||w.push(i):w.splice(w.indexOf(i),1);save();const c=$('#wc');if(c)c.textContent=`${w.length} de ${WLst().length}`;if(A().warm.length===WLst().length&&guided()){A().warmOk=true;save();render();window.scrollTo(0,0)}}
  else if(t.dataset.goal){S.goals[t.dataset.goal]=t.checked;save();render()}
  else if(t.dataset.set){S[t.dataset.set]=t.checked;save();if(t.dataset.set==='wake'&&!t.checked)unwake()}
  else if(t.id==='chsel'){chK=t.value;drawChart()}
  else if(t.id==='imp'&&t.files[0]){importData(t.files[0]);t.value=''}
 });
-document.addEventListener('toggle',e=>{const t=e.target;if(t.classList&&t.classList.contains('fam')){const i=+t.dataset.f;t.open?openF.add(i):openF.delete(i)}else if(t.classList&&t.classList.contains('opt')){const g=t.dataset.og;t.open?openOpt.add(g):openOpt.delete(g)}},true);
+document.addEventListener('toggle',e=>{const t=e.target;if(t.classList&&t.classList.contains('fam')){const i=t.dataset.f;t.open?openF.add(i):openF.delete(i)}else if(t.classList&&t.classList.contains('opt')&&t.dataset.op){t.open?openP.add(t.dataset.op):openP.delete(t.dataset.op)}else if(t.classList&&t.classList.contains('opt')){const g=t.dataset.og;t.open?openOpt.add(g):openOpt.delete(g)}},true);
 document.addEventListener('input',e=>{
  if(e.target.id==='note'&&A()){A().note=e.target.value;save()}
  else if(e.target.id==='q'){q=e.target.value;$('#eg').innerHTML=ejGrid()}

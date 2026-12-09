@@ -257,7 +257,7 @@ function abody(a){
 }
 const RM=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
 function svgA(k){
- const x=E[k],a=ANIM[k];if(!x)return '';if(!a||RM)return svg(x.s);
+ const x=E[k],a=ANIM[k];if(!x)return '';if(a&&a.full)return svg(RM?x.s:a.full);if(!a||RM)return svg(x.s);
  const st=body(P[a.s]);if(!x.s.includes(st))return svg(x.s);
  return svg(x.s.replace(st,abody(a)));
 }
@@ -455,5 +455,5 @@ const HERO=(()=>{
  return `<svg viewBox="0 0 800 232" role="img" aria-label="Las cuatro fases del muscle up">${H.map((p,i)=>body(p,xs[i],0)+bar(xs[i],70)).join('')}${[[150,250],[350,450],[550,650]].map(([a,b])=>`<path d="M${a+8} 120 L${b-8} 120" stroke="currentColor" stroke-width="2.5" stroke-dasharray="2 7" stroke-linecap="round"/><polygon points="${b-4},120 ${b-14},114 ${b-14},126" fill="currentColor"/>`).join('')}</svg>`;
 })();
 
-return {E,EQ,LV,GOALS,PROG,FAM,WARM,HERO,svg,svgA,BARS};
+return {E,EQ,LV,GOALS,PROG,FAM,WARM,HERO,svg,svgA,BARS,ANIM};
 })();
