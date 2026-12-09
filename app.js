@@ -140,21 +140,31 @@ window.addEventListener('appinstalled',()=>{BIP=null;toast('App instalada');if(v
 let optBar=null;
 const optB=()=>optBar||(P(S.prog).bars?'si':'no');
 function estMin(p,d){return Math.max(10,Math.round(d.it.reduce((t,[k,n,lo,hi,r])=>t+n*((E[k].u==='s'?(lo+hi)/2:(lo+hi)/2*3.5)+(r||p.rest)),0)/60+8))}
+const optSel={},optDay={},openOpt=new Set();
 function options(){
  const cur=P(S.prog),want=optB()==='si',out=[];
- const ids=new Set([cur.id]);
- if(cur.days.length>1){const nd=pickDay??nextDay(cur);cur.days.forEach((d,i)=>{if(i!==nd)out.push({p:cur,d,i})})}
  Object.keys(GOALS).forEach(g=>{
-  const c=PROG.filter(p=>p.g===g&&!ids.has(p.id)&&p.bars===want).sort((a,b)=>Math.abs(a.l-cur.l)-Math.abs(b.l-cur.l)||(b.l-a.l));
-  if(c[0]){const p=c[0],i=nextDay(p);ids.add(p.id);out.push({p,d:p.days[i],i})}
+  const c=PROG.filter(p=>p.g===g&&p.bars===want).sort((a,b)=>a.l-b.l);
+  if(!c.length)return;
+  const c2=c.filter(p=>p.id!==cur.id),def=(c2.length?c2:c).slice().sort((a,b)=>Math.abs(a.l-cur.l)-Math.abs(b.l-cur.l)||(b.l-a.l))[0];
+  const p=c.find(x=>x.id===optSel[g])||def,i=optDay[p.id]??nextDay(p);
+  out.push({g,p,d:p.days[i],i,c});
  });
  return out;
+}
+function optCard(o){
+ const dup=new Set(o.c.map(x=>x.l)).size<o.c.length;
+ return `<details class="opt" data-og="${o.g}" ${openOpt.has(o.g)?'open':''}><summary><span class="fs">${o.d.it.slice(0,3).map(([k])=>svg(E[k].s)).join('')}</span><span class="ft"><b>${esc(GOALS[o.g].n)} · ${LV[o.p.l]}</b><small>${esc(o.p.n)}${o.p.days.length>1?' · Rutina '+esc(o.d.n):''} · ${o.d.it.length} ejercicios · ≈ ${estMin(o.p,o.d)} min</small></span><i class="chev"></i></summary>
+ <p class="olab">Nivel</p><div class="seg">${o.c.map(x=>`<button data-a="optlv" data-g="${o.g}" data-id="${x.id}" class="${x.id===o.p.id?'on':''}">${dup?esc(x.n):LV[x.l]}</button>`).join('')}</div>
+ ${o.p.days.length>1?`<p class="olab">Rutina</p><div class="seg">${o.p.days.map((d,i)=>`<button data-a="optday" data-id="${o.p.id}" data-i="${i}" class="${i===o.i?'on':''}">${esc(d.n)}</button>`).join('')}</div>`:''}
+ <p class="small" style="margin:10px 0 8px">${esc(o.p.d)}</p>
+ ${planList(o.d.it)}<button class="btn org wide" style="margin-top:10px" data-a="start2" data-p="${o.p.id}" data-i="${o.i}">Empezar ${esc(GOALS[o.g].n)} · ${LV[o.p.l]}</button></details>`;
 }
 function weekInfo(){const m=monday(Date.now());const ss=S.sessions.filter(s=>s.t0>=m);return{ss,days:[0,1,2,3,4,5,6].map(i=>ss.some(s=>sameDay(s.t0,m+i*DAY+3600e3*12))),secs:ss.reduce((a,s)=>a+(s.t1-s.t0)/1000,0)}}
 function vHoy(){
  const p=P(S.prog),di=pickDay??nextDay(p),d=p.days[di],w=weekInfo(),last=S.sessions[S.sessions.length-1];
  const today=(new Date().getDay()+6)%7;
- return `<header class="top"><div class="wrap"><p class="eye">${progName(p)} · ${esc(p.n)}</p><h1>Hoy toca: ${esc(d.n)}</h1><p>${d.it.length} ejercicios · descanso base ${fmtT(p.rest)}</p>${HERO}</div></header>
+ return `<header class="top"><div class="wrap"><p class="eye">Tu programa: ${progName(p)} · ${esc(p.n)}</p><h1>Hoy toca: ${esc(d.n)}</h1><p>${d.it.length} ejercicios · descanso base ${fmtT(p.rest)}</p>${HERO}</div></header>
  <div class="wrap pad stack">
  ${isIOS&&!standalone?`<div class="hint"><b>Instálala en tu iPhone</b>En Safari toca Compartir y luego "Agregar a inicio". Así se abre a pantalla completa y funciona sin internet.</div>`:''}
  ${isAndroid&&!standalone?`<div class="hint"><b>Instálala en tu Android</b>${BIP?`Tócala para dejarla en tu pantalla de inicio. Se abre a pantalla completa y funciona sin internet.<button class="btn wide" style="margin-top:10px" data-a="install">Instalar app</button>`:'En Chrome toca el menú ⋮ y luego "Instalar app" o "Agregar a pantalla principal". Así se abre a pantalla completa y funciona sin internet.'}</div>`:''}
@@ -165,7 +175,7 @@ function vHoy(){
  <button class="btn org wide big" data-a="start" data-i="${di}">Empezar entrenamiento</button>
  <h2 style="margin-top:10px">Otras opciones para hoy</h2>
  <div class="seg" role="group" aria-label="Equipo">${[['si','Con barras'],['no','Sin barras']].map(([k,n])=>`<button data-a="optb" data-b="${k}" class="${optB()===k?'on':''}">${n}</button>`).join('')}</div>
- <div class="stack">${options().map(o=>`<details class="opt"><summary><span class="fs">${o.d.it.slice(0,3).map(([k])=>svg(E[k].s)).join('')}</span><span class="ft"><b>${esc(GOALS[o.p.g].n)}${o.p.days.length>1?' · Rutina '+esc(o.d.n):''}</b><small>${esc(o.p.n)} · ${o.d.it.length} ejercicios · ≈ ${estMin(o.p,o.d)} min</small></span><i class="chev"></i></summary>${planList(o.d.it)}<button class="btn org wide" style="margin-top:10px" data-a="start2" data-p="${o.p.id}" data-i="${o.i}">Empezar este entrenamiento</button></details>`).join('')}</div>
+ <div class="stack">${options().map(optCard).join('')}</div>
  <button class="btn ghost wide" data-a="free">Entreno libre (eliges los ejercicios)</button>
  ${last?`<div class="card soft"><p class="small mute">Última sesión · ${ago(last.t0)}</p><h3 style="margin-top:4px">${esc(last.name)}</h3><p class="small">${fmtMin((last.t1-last.t0)/1000)} · ${last.ex.reduce((a,e)=>a+e.sets.length,0)} series</p></div>`:`<div class="card soft"><h3>Tu primera sesión</h3><p class="small mute" style="margin-top:4px">Cada serie que marques queda guardada en este teléfono. La próxima vez verás lo que hiciste y la app te avisará cuándo subir de nivel.</p></div>`}
  </div>`;
@@ -344,7 +354,7 @@ function vAj(){
  ${BIP?'<button class="btn wide" style="margin-top:10px" data-a="install">Instalar app</button>':''}
  <p class="small mute" style="margin-top:8px">Ábrela siempre desde ese ícono. En iPhone, los datos de la app instalada son distintos a los de la pestaña de Safari. Cada teléfono guarda sus propios datos: para pasarlos a otro, usa el respaldo.</p></div>
  <div class="card"><h3>Borrar datos</h3><p class="small mute" style="margin-top:4px">Elimina todas las sesiones, metas y ajustes de este teléfono.</p><div class="drow"><button class="btn red" data-a="wipe">Borrar todo</button></div></div>
- <p class="small mute" style="text-align:center">Barras · versión 1.2 · ${S.sessions.length} sesiones guardadas</p>
+ <p class="small mute" style="text-align:center">Barras · versión 1.3 · ${S.sessions.length} sesiones guardadas</p>
  </div>`;
 }
 async function exportData(){
@@ -383,6 +393,8 @@ const act={
  ejm:b=>{ejMode=b.dataset.m;render()},
  optb:b=>{optBar=b.dataset.b;render()},
  start2:b=>start(b.dataset.p,+b.dataset.i),
+ optlv:b=>{optSel[b.dataset.g]=b.dataset.id;openOpt.add(b.dataset.g);render()},
+ optday:b=>{optDay[b.dataset.id]=+b.dataset.i;openOpt.add(P(b.dataset.id).g);render()},
  anim:b=>{const k=b.dataset.k;if(!HASA.has(k)){toast('Postura fija: se mantiene sin moverse');return}const on=!b.classList.contains('on');b.classList.toggle('on',on);b.innerHTML=(on?svgA(k):svg(E[k].s))+'<i class="pl"></i>'},
  pause:b=>{const v=b.querySelector('svg');if(!v||!v.pauseAnimations)return;if(v.animationsPaused())v.unpauseAnimations();else v.pauseAnimations()},
  barf:b=>{barF=b.dataset.b;render()},
@@ -414,7 +426,7 @@ document.addEventListener('change',e=>{
  else if(t.id==='chsel'){chK=t.value;drawChart()}
  else if(t.id==='imp'&&t.files[0]){importData(t.files[0]);t.value=''}
 });
-document.addEventListener('toggle',e=>{const t=e.target;if(t.classList&&t.classList.contains('fam')){const i=+t.dataset.f;t.open?openF.add(i):openF.delete(i)}},true);
+document.addEventListener('toggle',e=>{const t=e.target;if(t.classList&&t.classList.contains('fam')){const i=+t.dataset.f;t.open?openF.add(i):openF.delete(i)}else if(t.classList&&t.classList.contains('opt')){const g=t.dataset.og;t.open?openOpt.add(g):openOpt.delete(g)}},true);
 document.addEventListener('input',e=>{
  if(e.target.id==='note'&&A()){A().note=e.target.value;save()}
  else if(e.target.id==='q'){q=e.target.value;$('#eg').innerHTML=ejGrid()}
