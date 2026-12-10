@@ -38,6 +38,12 @@ const openF=new Set();let view='hoy',pickDay=null,gTab=null,eqF='',q='',chK=null
 function lastFor(k){for(let i=S.sessions.length-1;i>=0;i--){const s=S.sessions[i],e=s.ex.find(x=>x.k===k&&x.sets.length);if(e)return{v:e.sets,t:s.t0}}return null}
 function ready(k){const hits=[];for(let i=S.sessions.length-1;i>=0&&hits.length<2;i--){const e=S.sessions[i].ex.find(x=>x.k===k);if(e)hits.push(e)}
  return hits.length===2&&hits.every(e=>e.sets.length>=e.n&&e.sets.every(v=>v>=e.hi))}
+function chainNext(k){for(const f of [...FAM,...PIL.fam]){const i=f.ks.indexOf(k),n=f.ks[i+1];if(i>=0&&n&&E[n].lv>=E[k].lv&&E[n].eq===E[k].eq)return n}return null}
+function tooHard(k){for(let i=S.sessions.length-1;i>=0;i--){const e=S.sessions[i].ex.find(x=>x.k===k&&x.sets.length);if(e)return e.sets.length>=e.n&&Math.max(...e.sets)<e.lo-(E[k].u==='s'?5:1)}return false}
+const upTip=k=>{const n=chainNext(k);return `Listo para subir: ${n?`pasa a ${E[n].n} o agrega 1 serie`:E[k].hard}`};
+const progTag=k=>ready(k)?`<span class="up">${esc(upTip(k))}</span>`:tooHard(k)?`<span class="dn">Muy exigente: ${esc(E[k].easy)}</span>`:'';
+function trainedWeeks(){let n=0;for(let wk=monday(Date.now())-7*DAY;n<60;wk-=7*DAY){if(myS().some(s=>s.t0>=wk&&s.t0<wk+7*DAY))n++;else break}return n}
+function weeksOn(p){const f=S.sessions.find(s=>s.prog===p.id);return f?Math.floor((Date.now()-f.t0)/(7*DAY)):0}
 function best(k){let b=null;S.sessions.forEach(s=>s.ex.forEach(e=>{if(e.k===k)e.sets.forEach(v=>{if(!b||v>b.v)b={v,t:s.t0}})}));return b}
 function nextDay(p){for(let i=S.sessions.length-1;i>=0;i--){const s=S.sessions[i];if(s.prog===p.id)return (s.day+1)%p.days.length}return 0}
 const sod=t=>{const d=new Date(t);d.setHours(0,0,0,0);return d.getTime()};
@@ -141,7 +147,7 @@ function render(){paintTabs();const f={hoy:A()?vSession:vHoy,prog:vProg,ej:vEj,a
 
 const HASA=new Set(Object.keys(E).filter(k=>svgA(k)!==svg(E[k].s)));
 const th=(k,cls='')=>`<span class="th ${cls}" data-a="anim" data-k="${k}" role="button" aria-label="Ver movimiento de ${esc(E[k].n)}">${svg(E[k].s)}<i class="pl ${HASA.has(k)?'':'fx'}"></i></span>`;
-const planList=it=>`<ul class="plan">${it.map(([k,n,lo,hi])=>`<li>${th(k,'mini')}<span><b>${E[k].n}</b><small>${rx(n,lo,hi,k)} · ${EQ[E[k].eq]}</small></span></li>`).join('')}</ul>`;
+const planList=it=>`<ul class="plan">${it.map(([k,n,lo,hi])=>`<li>${th(k,'mini')}<span><b>${E[k].n}</b><small>${rx(n,lo,hi,k)} · ${EQ[E[k].eq]}</small>${progTag(k)}</span></li>`).join('')}</ul>`;
 const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const isAndroid=/android/i.test(navigator.userAgent);
 const standalone=navigator.standalone||matchMedia('(display-mode: standalone)').matches;
@@ -184,7 +190,9 @@ function vHoy(){
  <div><div class="week">${['L','M','M','J','V','S','D'].map((n,i)=>`<div class="${w.days[i]?'on':''} ${i===today?'today':''}">${n}<b>${w.days[i]?'✓':'·'}</b></div>`).join('')}</div>
  <p class="small mute" style="margin-top:6px">${w.ss.length} de ${S.week} sesiones de ${isP()?'pilates':'calistenia'} esta semana${w.secs?` · ${fmtMin(w.secs)} entrenados`:''}</p></div>
  ${p.days.length>1?`<div class="seg" role="group" aria-label="Rutina">${p.days.map((x,i)=>`<button data-a="pick" data-i="${i}" class="${i===di?'on':''}">${esc(x.n)}</button>`).join('')}</div>`:''}
+ ${trainedWeeks()>=6&&trainedWeeks()%6===0?`<div class="hint"><b>Semana de descarga sugerida</b>Llevas ${trainedWeeks()} semanas seguidas. Esta semana haz cerca de la mitad de las series, con la misma técnica, para recuperarte y seguir progresando.</div>`:''}
  ${planList(d.it)}
+ <p class="small mute">Haz cada serie terminando a 1 o 2 repeticiones del fallo. Cuando completes el tope del rango en todas las series dos sesiones seguidas, la app te avisa para subir.</p>
  <button class="btn org wide big" data-a="start" data-i="${di}">${isP()?'Empezar sesión de pilates':'Empezar entrenamiento'}</button>
  <h2 style="margin-top:10px">Otras opciones para hoy</h2>
  ${isP()?'':`<div class="seg" role="group" aria-label="Equipo">${[['si','Con barras'],['no','Sin barras']].map(([k,n])=>`<button data-a="optb" data-b="${k}" class="${optB()===k?'on':''}">${n}</button>`).join('')}</div>`}
@@ -200,7 +208,7 @@ function exCard(e,i){
  return `<article class="ex ${ok?'ok':''}" id="ex${i}">
  <div class="exh"><button class="thumb" data-a="info" data-k="${e.k}" aria-label="Ver ${esc(x.n)}">${svg(x.s)}</button>
  <div><h3>${esc(x.n)}</h3><div class="rx">${rng(e.lo,e.hi,e.k)} <small>· descanso ${fmtT(e.rest)}</small></div>
- <p class="last">${l?`Última vez: ${l.v.join(' · ')} ${u}`:'Primera vez'}</p>${ready(e.k)?`<span class="up">Listo para subir: ${esc(x.hard)}</span>`:''}</div>
+ <p class="last">${l?`Última vez: ${l.v.join(' · ')} ${u}`:'Primera vez'}</p>${progTag(e.k)}</div>
  <button class="x" data-a="rmex" data-i="${i}" aria-label="Quitar ejercicio">×</button></div>
  <p class="cue">${esc(x.cue)}</p>
  <div class="sets">${e.sets.map((s,j)=>`<div class="set ${s.d?'ok':''}"><span class="sn">${j+1}</span><button class="st" data-a="dec" data-i="${i}" data-j="${j}" aria-label="Menos">−</button><span class="sv">${s.v}<small>${u}</small></span><button class="st" data-a="inc" data-i="${i}" data-j="${j}" aria-label="Más">+</button><span class="acts">${u==='s'&&!s.d?`<button class="ck go" data-a="hold" data-i="${i}" data-j="${j}">Iniciar</button><button class="ck sq" data-a="done" data-i="${i}" data-j="${j}" aria-label="Marcar hecha">✓</button>`:`<button class="ck" data-a="done" data-i="${i}" data-j="${j}">${s.d?'✓ Hecha':'Hecha'}</button>`}</span></div>`).join('')}</div>
@@ -256,8 +264,8 @@ function vGuide(){
  <h1 class="gname">${esc(x.n)}</h1>
  <div class="gdots">${e.sets.map((q,j)=>`<i class="${q.d?'ok':j===c.j?'cur':''}"></i>`).join('')}</div>
  <div class="gval"><button class="st" data-a="dec" data-i="${c.i}" data-j="${c.j}" aria-label="Menos">−</button><div><b>${s.v}</b><small>${u==='s'?'segundos':'repeticiones'}</small></div><button class="st" data-a="inc" data-i="${c.i}" data-j="${c.j}" aria-label="Más">+</button></div>
- <p class="small mute" style="text-align:center">Objetivo ${rng(e.lo,e.hi,e.k)} · descanso ${fmtT(e.rest)}${l?` · última vez ${l.v.join(' · ')}`:''}</p>
- ${ready(e.k)?`<p style="text-align:center"><span class="up">Listo para subir: ${esc(x.hard)}</span></p>`:''}
+ <p class="small mute" style="text-align:center">Objetivo ${rng(e.lo,e.hi,e.k)}${u==='s'?' con esfuerzo alto':', terminando a 1–2 del fallo'} · descanso ${fmtT(e.rest)}${l?` · última vez ${l.v.join(' · ')}`:''}</p>
+ ${progTag(e.k)?`<p style="text-align:center">${progTag(e.k)}</p>`:''}
  <p class="cue" style="text-align:center">${esc(x.cue)}</p>
  ${u==='s'?`<button class="btn org wide big" data-a="hold" data-i="${c.i}" data-j="${c.j}">Empezar · ${s.v} s</button>`:`<button class="btn org wide big" data-a="done" data-i="${c.i}" data-j="${c.j}">✓ Serie hecha</button>`}
  <div class="g3"><button class="btn ghost sm" data-a="gmove" data-d="-1">‹ Anterior</button><button class="btn ghost sm" data-a="gskip" data-i="${c.i}" data-j="${c.j}">Saltar serie</button><button class="btn ghost sm" data-a="gmove" data-d="1">Siguiente ›</button></div>
@@ -283,6 +291,7 @@ function vProg(){
  ${list.map(p=>{const cur=p.id===cp.id;return `<article class="pc ${cur?'cur':''}"><span class="lvl">${LV[p.l]}${cur?' · actual':''}</span> ${isP()?eqTags(p):`<span class="eqb ${p.bars?'':'nb'}">${p.bars?'Con barras':'Sin barras'}</span>`}<h2>${esc(p.n)}</h2><p style="margin-top:6px">${esc(p.d)}</p><p class="small mute" style="margin-top:6px">${esc(p.wk)} · descanso ${fmtT(p.rest)}</p>
  <details ${cur?'open':''}><summary>Ver rutinas (${p.days.length})</summary>${p.days.map(d=>`<h4>${esc(d.n)}</h4>${planList(d.it)}`).join('')}<div class="goalb"><b>Pasas al siguiente nivel con:</b><ul>${p.goal.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div></details>
  <div style="margin-top:12px">${cur?`<button class="btn ghost wide" data-a="tab" data-v="hoy">Ir a la sesión de hoy</button>`:`<button class="btn wide" data-a="use" data-id="${p.id}">Usar este programa</button>`}</div></article>`}).join('')}
+ ${sciCard()}
  <div class="card soft"><b>Consejo</b><p class="small" style="margin-top:4px">${esc(isP()?PIL.cats[g].tip:TIPS[g])}</p></div>
  </div>`;
 }
@@ -291,6 +300,48 @@ function vProg(){
 /* ---------- pilates ---------- */
 const openP=new Set();
 function eqTags(p){return [...new Set(p.days.flatMap(d=>d.it.map(([k])=>E[k].eq)))].filter(e=>PIL.eq.includes(e)).map(e=>`<span class="eqb nb">${EQ[e]}</span>`).join(' ')}
+
+
+/* ---------- base científica ---------- */
+const REF={
+ acsm26:['American College of Sports Medicine (2026). Posición actualizada sobre entrenamiento de fuerza para adultos sanos (reemplaza la de 2009).','https://acsm.org/resistance-training-guideline/'],
+ acsm:['American College of Sports Medicine (2009). Progression models in resistance training for healthy adults. Med Sci Sports Exerc 41(3):687-708.','https://pubmed.ncbi.nlm.nih.gov/19204579/'],
+ vol:['Schoenfeld, Ogborn y Krieger (2017). Dose-response relationship between weekly resistance training volume and increases in muscle mass. J Sports Sci 35(11):1073-1082.','https://pubmed.ncbi.nlm.nih.gov/27433992/'],
+ freq:['Schoenfeld, Ogborn y Krieger (2016). Effects of resistance training frequency on measures of muscle hypertrophy. Sports Med 46(11):1689-1697.','https://pubmed.ncbi.nlm.nih.gov/27102172/'],
+ load:['Schoenfeld, Grgic, Ogborn y Krieger (2017). Strength and hypertrophy adaptations between low- vs. high-load resistance training. J Strength Cond Res 31(12):3508-3523.','https://pubmed.ncbi.nlm.nih.gov/28834797/'],
+ rest:['Singer y col. (2024). Give it a rest: inter-set rest interval duration and muscle hypertrophy. Front Sports Act Living 6:1429789.','https://pubmed.ncbi.nlm.nih.gov/39205815/'],
+ push:['Kikuchi y Nakazato (2017). Low-load bench press and push-up induce similar muscle hypertrophy and strength gain. J Exerc Sci Fit 15(1):37-42.','https://pubmed.ncbi.nlm.nih.gov/29541130/'],
+ iso:['Oranchuk y col. (2019). Isometric training and long-term adaptations: effects of muscle length, intensity, and intent. Scand J Med Sci Sports 29(4):484-503.','https://pubmed.ncbi.nlm.nih.gov/30580468/'],
+ tend:['Bohm, Mersmann y Arampatzis (2015). Human tendon adaptation in response to mechanical loading. Sports Med Open 1:7.','https://pubmed.ncbi.nlm.nih.gov/27747846/'],
+ grip:['Leong y col. (2015). Prognostic value of grip strength: findings from the PURE study. Lancet 386:266-273.','https://pubmed.ncbi.nlm.nih.gov/25982160/'],
+ finger:['Medernach, Kleinöder y Lötzerich (2015). Fingerboard in competitive bouldering: training effects on grip strength and endurance. J Strength Cond Res 29(8):2286-2295.','https://pubmed.ncbi.nlm.nih.gov/26203738/'],
+ deload:['Bell y col. (2023). Integrating deloading into strength and physique sports training programmes: an international Delphi consensus. Sports Med Open 9:87.','https://pubmed.ncbi.nlm.nih.gov/37730925/'],
+ pil:['Kloubec (2010). Pilates for improvement of muscle endurance, flexibility, balance, and posture. J Strength Cond Res 24(3):661-667.','https://pubmed.ncbi.nlm.nih.gov/20145572/']
+};
+const SCI_CAL=[
+ ['Repeticiones y cargas','Con tu peso corporal ganas fuerza y músculo si cada serie termina cerca del fallo, sin necesidad de llegar a él. Con cargas bajas o altas el músculo crece de forma parecida si el esfuerzo es alto, y la flexión funciona como un press de banca liviano.',['load','push','acsm26']],
+ ['Series por semana','Más series semanales dan más músculo, de forma gradual. Por eso las rutinas de hipertrofia intermedias y avanzadas suman unas 10 a 20 series por grupo muscular a la semana; las básicas parten con menos.',['vol']],
+ ['Frecuencia','Entrenar cada músculo al menos 2 veces por semana da mejores resultados que 1, y la constancia pesa más que un programa complicado. Por eso las rutinas son de cuerpo completo o alternan A y B, 3 días o más.',['freq','acsm26']],
+ ['Descansos','Para hipertrofia conviene descansar más de 60 s; sobre 90 s no se ve un beneficio claro. Para fuerza, 2 a 3 minutos o más en los ejercicios difíciles.',['rest','acsm']],
+ ['Cuándo subir','Doble progresión: cuando completas el tope del rango en todas las series dos sesiones seguidas, pasas a la variante más difícil o agregas una serie. Equivale a subir la carga entre 2 y 10 %, como recomienda el ACSM.',['acsm']],
+ ['Cuándo cambiar de nivel','Tendones y articulaciones se adaptan más lento que el músculo (12 semanas o más con cargas altas). Por eso se recomienda al menos 6 semanas por nivel, además de cumplir las metas.',['tend']],
+ ['Isometría','Las isometrías aumentan fuerza y músculo. En posiciones de músculo largo dan más hipertrofia y se transfieren mejor al movimiento, y un esfuerzo alto (sobre 70 %) adapta los tendones. Por eso cada rutina incluye una pausa en el punto más difícil.',['iso']],
+ ['Dedos y agarre','La fuerza de agarre se asocia a mejor salud a largo plazo, y los colgados en barra o tabla mejoran la fuerza y resistencia de los dedos en pocas semanas. Por eso cada rutina termina con un ejercicio de agarre.',['grip','finger']],
+ ['Descarga','Cada 4 a 8 semanas conviene una semana con menos volumen para recuperarse. Es una práctica recomendada por consenso de entrenadores, aunque aún hay poca investigación.',['deload']]
+];
+const SCI_PIL=[
+ ['Qué mejora','En un ensayo de 12 semanas, 2 clases de 1 hora por semana, el pilates mejoró la resistencia muscular y la flexibilidad; no cambió la postura ni el equilibrio.',['pil']],
+ ['Cuándo subir','Primero control y técnica: sube cuando completes el tope de repeticiones con buena forma en todas las series dos sesiones seguidas.',['acsm']],
+ ['Posiciones sostenidas','Los ejercicios mantenidos (los cien, planchas, natación) son trabajo isométrico: aumenta el tiempo antes de pasar a una versión más difícil.',['iso']],
+ ['Descarga','Cada 4 a 8 semanas, una semana con menos series ayuda a recuperarse.',['deload']]
+];
+function sciCard(){
+ const L=isP()?SCI_PIL:SCI_CAL,used=[...new Set(L.flatMap(x=>x[2]))];
+ return `<details class="card sci"><summary><b>¿En qué se basan estas rutinas?</b></summary>
+ ${L.map(([t,txt,r])=>`<h4>${t}</h4><p>${txt} <span class="mute">[${r.map(k=>used.indexOf(k)+1).join(', ')}]</span></p>`).join('')}
+ <h4>Referencias</h4><ol>${used.map(k=>`<li><a href="${REF[k][1]}" target="_blank" rel="noopener">${esc(REF[k][0])}</a></li>`).join('')}</ol>
+ <p class="small mute" style="margin-top:10px">Las rutinas aplican estos principios generales; no son un programa probado tal cual en un estudio. Si tienes dolor o una lesión, consulta a un profesional de la salud.</p></details>`;
+}
 
 /* ---------- vista: ejercicios ---------- */
 function vEj(){
@@ -332,8 +383,8 @@ function vAvance(){
  <div class="card"><h3>Sesiones por semana</h3><div class="bars" style="margin-top:12px">${weeks.map(x=>`<div><em>${x.n||''}</em><i class="${x.n<S.week?'lo':''}" style="height:${x.n/mx*100}%"></i><small>${new Date(x.m).getDate()}/${new Date(x.m).getMonth()+1}</small></div>`).join('')}</div><p class="small mute" style="margin-top:8px">En naranja, las semanas en que cumpliste tu meta de ${S.week}.</p></div>
  <div class="card"><h3>Evolución por ejercicio</h3>${ks.length?`<select id="chsel" style="margin-top:10px" aria-label="Ejercicio">${ks.map(k=>`<option value="${k}" ${k===chK?'selected':''}>${esc(E[k]?.n||k)}</option>`).join('')}</select><p class="small mute" id="chinfo" style="margin-top:8px"></p><div class="fig" id="fig"><svg id="ch"></svg></div>`:'<p class="empty">Completa una sesión para ver tu evolución.</p>'}</div>
  ${ks.length?`<div class="card"><h3>Récords</h3><div class="rec" style="margin-top:10px">${ks.filter(k=>E[k]).map(k=>{const b=best(k);return `<span>${esc(E[k].n)}</span><span>${b.v} ${U(k)}</span>`}).join('')}</div></div>`:''}
- <div class="card"><h3>Metas de ${esc(progName(p))}</h3><p class="small mute" style="margin-top:4px">Márcalas cuando las logres en una prueba.</p>${p.goal.map((g,i)=>`<label class="chk"><input type="checkbox" data-goal="${p.id}-${i}" ${gd[i]?'checked':''}> ${esc(g)}</label>`).join('')}
- ${all&&nx?`<button class="btn org wide" style="margin-top:10px" data-a="use" data-id="${nx.id}">Pasar a ${esc(progName(nx))}</button>`:''}</div>
+ <div class="card"><h3>Metas de ${esc(progName(p))}</h3><p class="small mute" style="margin-top:4px">Márcalas cuando las logres en una prueba. Llevas ${weeksOn(p)} ${weeksOn(p)===1?'semana':'semanas'} en este nivel.</p>${p.goal.map((g,i)=>`<label class="chk"><input type="checkbox" data-goal="${p.id}-${i}" ${gd[i]?'checked':''}> ${esc(g)}</label>`).join('')}
+ ${all&&nx&&weeksOn(p)<6?`<p class="small" style="margin-top:10px">¡Cumpliste las metas! Lo recomendado es llevar al menos 6 semanas por nivel antes de subir: tendones y articulaciones se adaptan más lento que el músculo.</p>`:''}${all&&nx?`<button class="btn org wide" style="margin-top:10px" data-a="use" data-id="${nx.id}">Pasar a ${esc(progName(nx))}</button>`:''}</div>
  <div class="card"><h3>Historial</h3><div class="hist">${ss.length?ss.slice().reverse().map(s=>`<details><summary><span>${esc(s.name)}<small>${fmtD(s.t0)} · ${s.ex.reduce((a,e)=>a+e.sets.length,0)} series</small></span><em>${fmtMin((s.t1-s.t0)/1000)}</em></summary><ul>${s.ex.map(e=>`<li>${esc(E[e.k]?.n||e.k)}: ${e.sets.join(' · ')} ${E[e.k]?U(e.k):''}</li>`).join('')}</ul>${s.note?`<p class="small" style="margin-bottom:8px">${esc(s.note)}</p>`:''}<button class="link" data-a="delses" data-id="${esc(s.id)}">Borrar esta sesión</button></details>`).join(''):'<p class="empty">Aún no hay sesiones.</p>'}</div></div>
  </div>`;
 }
@@ -372,7 +423,7 @@ function vAj(){
  ${BIP?'<button class="btn wide" style="margin-top:10px" data-a="install">Instalar app</button>':''}
  <p class="small mute" style="margin-top:8px">Ábrela siempre desde ese ícono. En iPhone, los datos de la app instalada son distintos a los de la pestaña de Safari. Cada teléfono guarda sus propios datos: para pasarlos a otro, usa el respaldo.</p></div>
  <div class="card"><h3>Borrar datos</h3><p class="small mute" style="margin-top:4px">Elimina todas las sesiones, metas y ajustes de este teléfono.</p><div class="drow"><button class="btn red" data-a="wipe">Borrar todo</button></div></div>
- <p class="small mute" style="text-align:center">Barras · versión 1.5 · ${S.sessions.length} sesiones guardadas</p>
+ <p class="small mute" style="text-align:center">Barras · versión 1.6 · ${S.sessions.length} sesiones guardadas</p>
  </div>`;
 }
 async function exportData(){

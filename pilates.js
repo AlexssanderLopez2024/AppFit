@@ -43,7 +43,7 @@ const ballSvg=(c,x,y,an='')=>c.ball.small
 const wallSvg=c=>c.wall?`<line x1="${c.wall}" y1="6" x2="${c.wall}" y2="160" stroke="${F2}" stroke-width="5" stroke-linecap="round"/>`:'';
 
 function still(c){
- const ti=c.th??(c.q.length>1?1:0),q=c.q[ti];let s=wallSvg(c)+MAT;
+ const ti=c.th??(c.q.length>1?1:0),q=c.q[ti];let s=wallSvg(c)+(c.bg||'')+(c.noMat?'':MAT);
  if(c.ball&&!c.ball.small){const [x,y]=ballAt(c,ti,q);s+=ballSvg(c,x,y)}
  SEG2.forEach(([a,b,w,col])=>{if(q[a]&&q[b])s+=C(q[a],q[b],w,col)});
  SEG.forEach(([a,b,w,col])=>s+=C(q[a],q[b],w,col));
@@ -61,7 +61,7 @@ function moving(c){
  const an=(at,v)=>new Set(v).size>1?`<animate attributeName="${at}" values="${v.join(';')}" ${A}/>`:'';
  const L=(fa,fb,w,col)=>{const a=fr.map(fa),b=fr.map(fb);return `<line x1="${a[0][0]}" y1="${a[0][1]}" x2="${b[0][0]}" y2="${b[0][1]}" stroke="${col}" stroke-width="${w}" stroke-linecap="round">${an('x1',a.map(v=>v[0]))}${an('y1',a.map(v=>v[1]))}${an('x2',b.map(v=>v[0]))}${an('y2',b.map(v=>v[1]))}</line>`};
  const ball=()=>{const bp=fr.map((f,i)=>ballAt(c,ix[i],f));return ballSvg(c,bp[0][0],bp[0][1],an('cx',bp.map(v=>v[0]))+an('cy',bp.map(v=>v[1])))};
- let s=wallSvg(c)+MAT;
+ let s=wallSvg(c)+(c.bg||'')+(c.noMat?'':MAT);
  if(c.ball&&!c.ball.small)s+=ball();
  SEG2.filter(([a,b])=>fr.every(f=>f[a]&&f[b])).forEach(([a,b,w,col])=>s+=L(f=>f[a],f=>f[b],w,col));
  SEG.forEach(([a,b,w,col])=>s+=L(f=>f[a],f=>f[b],w,col));
@@ -222,4 +222,5 @@ const hero=(()=>{const fs=[rollA,rollB,rollC,Q(100,151,-125,-110,-35,-35,-40,-40
  return `<svg viewBox="0 30 800 140" role="img" aria-label="Del roll up al teaser">${fs.map((q,i)=>`<g transform="translate(${i*200},0)"><rect x="18" y="157" width="164" height="6" rx="3" fill="${B}" opacity=".55"/>${one(q)}</g>`).join('')}${[[175,225],[375,425],[575,625]].map(([a,b])=>`<path d="M${a} 70 L${b-8} 70" stroke="currentColor" stroke-width="2.5" stroke-dasharray="2 7" stroke-linecap="round"/><polygon points="${b-2},70 ${b-12},64 ${b-12},76" fill="currentColor"/>`).join('')}</svg>`;})();
 const warm=['1 min de respiración: inhala por la nariz abriendo las costillas, exhala largo por la boca','8 básculas pélvicas lentas','8 gato y vaca','10 círculos de hombros y 5 de cadera por lado','3 bajadas de columna de pie, vértebra a vértebra','30 s activando el centro: ombligo hacia la columna'];
 DATA.PIL={progs,fam,warm,cats,hero,eq:['mat','pelota','elas']};
+DATA.FIG={Q,ik,arm,leg,two,sh,rot,ground,still,moving,clock,F,F2,B};
 })();

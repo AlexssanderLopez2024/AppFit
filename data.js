@@ -455,5 +455,5 @@ const HERO=(()=>{
  return `<svg viewBox="0 0 800 232" role="img" aria-label="Las cuatro fases del muscle up">${H.map((p,i)=>body(p,xs[i],0)+bar(xs[i],70)).join('')}${[[150,250],[350,450],[550,650]].map(([a,b])=>`<path d="M${a+8} 120 L${b-8} 120" stroke="currentColor" stroke-width="2.5" stroke-dasharray="2 7" stroke-linecap="round"/><polygon points="${b-4},120 ${b-14},114 ${b-14},126" fill="currentColor"/>`).join('')}</svg>`;
 })();
 
-return {E,EQ,LV,GOALS,PROG,FAM,WARM,HERO,svg,svgA,BARS,ANIM};
+return {E,EQ,LV,GOALS,PROG,FAM,WARM,HERO,svg,svgA,BARS,ANIM,P};
 })();
